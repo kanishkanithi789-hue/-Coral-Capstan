@@ -1,0 +1,113 @@
+export const LEVELS = [
+  {
+    name: 'Harbor Berth',
+    parTime: 18,
+    dockBounds: { x: 20, y: 20, width: 760, height: 80 },
+    playerStart: { x: 120, y: 60 },
+    capstans: [
+      { id: 'c1', x: 400, y: 82, bargeId: 'b1' },
+    ],
+    barges: [
+      { id: 'b1', x: 400, y: 390, width: 56, height: 32 },
+    ],
+    targets: [
+      { x: 400, y: 170, radius: 36, bargeId: 'b1' },
+    ],
+    corals: [
+      { x: 270, y: 280, radius: 28 },
+      { x: 530, y: 280, radius: 28 },
+    ],
+  },
+  {
+    name: 'Twin Winch',
+    parTime: 24,
+    dockBounds: { x: 20, y: 20, width: 760, height: 80 },
+    playerStart: { x: 100, y: 60 },
+    capstans: [
+      { id: 'c1', x: 240, y: 82, bargeId: 'b1' },
+      { id: 'c2', x: 560, y: 82, bargeId: 'b1' },
+    ],
+    barges: [
+      { id: 'b1', x: 220, y: 400, width: 56, height: 32 },
+    ],
+    targets: [
+      { x: 560, y: 175, radius: 34, bargeId: 'b1' },
+    ],
+    corals: [
+      { x: 380, y: 290, radius: 42 },
+      { x: 220, y: 220, radius: 26 },
+    ],
+  },
+  {
+    name: 'Coral Channel',
+    parTime: 28,
+    dockBounds: { x: 20, y: 20, width: 760, height: 80 },
+    playerStart: { x: 400, y: 58 },
+    capstans: [
+      { id: 'c1', x: 190, y: 82, bargeId: 'b1' },
+      { id: 'c2', x: 610, y: 82, bargeId: 'b2' },
+    ],
+    barges: [
+      { id: 'b1', x: 220, y: 410, width: 52, height: 30 },
+      { id: 'b2', x: 580, y: 410, width: 52, height: 30 },
+    ],
+    targets: [
+      { x: 190, y: 170, radius: 34, bargeId: 'b1' },
+      { x: 610, y: 170, radius: 34, bargeId: 'b2' },
+    ],
+    corals: [
+      { x: 400, y: 260, radius: 38 },
+      { x: 130, y: 290, radius: 24 },
+      { x: 670, y: 290, radius: 24 },
+    ],
+  },
+  {
+    name: 'Cross-Current',
+    parTime: 32,
+    dockBounds: { x: 20, y: 20, width: 760, height: 80 },
+    playerStart: { x: 400, y: 58 },
+    capstans: [
+      { id: 'c1', x: 170, y: 82, bargeId: 'b1' },
+      { id: 'c2', x: 400, y: 82, bargeId: 'b1' },
+      { id: 'c3', x: 630, y: 82, bargeId: 'b2' },
+    ],
+    barges: [
+      { id: 'b1', x: 160, y: 415, width: 54, height: 30 },
+      { id: 'b2', x: 640, y: 415, width: 54, height: 30 },
+    ],
+    targets: [
+      { x: 400, y: 175, radius: 33, bargeId: 'b1' },
+      { x: 630, y: 175, radius: 33, bargeId: 'b2' },
+    ],
+    corals: [
+      { x: 270, y: 270, radius: 34 },
+      { x: 520, y: 280, radius: 36 },
+      { x: 400, y: 365, radius: 26 },
+    ],
+  },
+  {
+    name: 'Reef Gauntlet',
+    parTime: 36,
+    dockBounds: { x: 20, y: 20, width: 760, height: 80 },
+    playerStart: { x: 80, y: 60 },
+    capstans: [
+      { id: 'c1', x: 160, y: 82, bargeId: 'b1' },
+      { id: 'c2', x: 400, y: 82, bargeId: 'b1' },
+      { id: 'c3', x: 640, y: 82, bargeId: 'b2' },
+    ],
+    barges: [
+      { id: 'b1', x: 140, y: 420, width: 52, height: 30 },
+      { id: 'b2', x: 660, y: 420, width: 52, height: 30 },
+    ],
+    targets: [
+      { x: 400, y: 165, radius: 32, bargeId: 'b1' },
+      { x: 640, y: 165, radius: 32, bargeId: 'b2' },
+    ],
+    corals: [
+      { x: 250, y: 240, radius: 30 },
+      { x: 340, y: 330, radius: 32 },
+      { x: 500, y: 240, radius: 32 },
+      { x: 570, y: 340, radius: 28 },
+    ],
+  },
+];

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coral Capstan — G0717</title>
+  <link rel="icon" type="image/svg+xml" href="assets/emblem.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="game-id">G0717</span>
+        <h1>Coral Capstan</h1>
+      </div>
+      <div class="hud-stats">
+        <div class="stat"><span class="label">Level</span><span id="hud-level">1 / 5</span></div>
+        <div class="stat"><span class="label">Score</span><span id="hud-score">0</span></div>
+        <div class="stat"><span class="label">Time</span><span id="hud-time">0.0s</span></div>
+        <div class="stat"><span class="label">Chain</span><span id="hud-chain">Idle</span></div>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-reset" type="button" title="Reset Level (R)">Reset</button>
+      </div>
+    </header>
+
+    <main class="canvas-wrapper">
+      <canvas id="game-canvas" width="800" height="500" aria-label="Coral Capstan Game Canvas"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <p class="overlay-kicker" id="overlay-kicker">GAME ID: G0717</p>
+          <h2 id="overlay-title">Coral Capstan</h2>
+          <p id="overlay-desc">
+            Navigate the harbor dock, wind the capstans, and guide each cargo barge into its coral buoy berth without hitting the reef.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
+            <div><kbd>Space</kbd> / <kbd>E</kbd> Wind / Release Capstan</div>
+            <div><kbd>R</kbd> Reset Level</div>
+          </div>
+          <div class="overlay-buttons">
+            <button id="btn-primary" type="button" class="primary">Start Harbor Shift</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
