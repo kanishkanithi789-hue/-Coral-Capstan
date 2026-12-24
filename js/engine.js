@@ -10,12 +10,14 @@ import {
 import { Player, Capstan, Barge, CoralObstacle, TargetZone, CalcifyingBarrier, UnstableTile } from './entities.js';
 import { LEVELS } from './levels.js';
 import { Renderer } from './renderer.js';
+import { SoundEffects } from './audio.js';
 
 export class GameEngine {
   constructor(canvas, hudCallbacks) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.renderer = new Renderer(this.ctx);
+    this.sfx = new SoundEffects();
     this.hud = hudCallbacks;
 
     this.keys = new Set();
@@ -104,6 +106,7 @@ export class GameEngine {
           clickedCapstan.connectedTargetIndex = prev.connectedTargetIndex;
           prev.connectedTargetIndex = null;
           this.selectedCapstanId = clickedCapstan.id;
+          this.sfx.playConnect();
           this.setFeedback(`Chain Transferred to ${clickedCapstan.id.toUpperCase()}`, '#38f2d1');
         } else if (this.selectedCapstanId === clickedCapstan.id && clickedCapstan.connectedTargetIndex !== null) {
           clickedCapstan.connectedTargetIndex = null;
@@ -135,6 +138,7 @@ export class GameEngine {
               this.setFeedback('Too Far! Max Chain Length Exceeded', '#ff5e7e');
             } else {
               capstan.connectedTargetIndex = clickedTargetIdx;
+              this.sfx.playConnect();
               this.setFeedback(`Chain Connected (${Math.round(dist)}m)`, '#38f2d1');
             }
           }
@@ -433,6 +437,7 @@ export class GameEngine {
       if (toothIndex !== capstan.lastToothIndex) {
         capstan.lastToothIndex = toothIndex;
         capstan.ratchetClickTimer = 0.14;
+        this.sfx.playRatchetClick(capstan.tension);
       }
     }
 
