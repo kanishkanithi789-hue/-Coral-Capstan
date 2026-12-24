@@ -34,7 +34,7 @@ export class Renderer {
     ];
   }
 
-  render(state, dt) {
+  render(state, dt, uiState = {}) {
     this.wavePhase += dt * 1.8;
     const { ctx } = this;
 
@@ -44,12 +44,13 @@ export class Renderer {
     this.drawSeaPlants(ctx);
     this.drawBubblesAndMotes(ctx, dt);
     this.drawCoralPlatform(ctx, state.dockBounds);
-    this.drawTargetZones(ctx, state.targets);
+    this.drawTargetZones(ctx, state.targets, uiState);
     this.drawChains(ctx, state.capstans, state.barges);
     this.drawCoralObstacles(ctx, state.corals);
     this.drawBarges(ctx, state.barges);
-    this.drawCapstans(ctx, state.capstans);
+    this.drawCapstans(ctx, state.capstans, uiState);
     this.drawPlayer(ctx, state.player);
+    this.drawControlHints(ctx, state.player);
   }
 
   drawOceanBackground(ctx) {
@@ -203,15 +204,16 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawTargetZones(ctx, targets) {
-    for (const target of targets) {
+  drawTargetZones(ctx, targets, uiState = {}) {
+    targets.forEach((target, idx) => {
+      const isHovered = uiState.hoveredTargetIndex === idx;
       const pulse = 1 + Math.sin(this.wavePhase * 2) * 0.06;
       ctx.save();
       ctx.shadowColor = COLORS.coralAltGlow;
-      ctx.shadowBlur = 14;
-      ctx.fillStyle = COLORS.targetZone;
+      ctx.shadowBlur = isHovered ? 22 : 14;
+      ctx.fillStyle = isHovered ? 'rgba(56, 242, 209, 0.28)' : COLORS.targetZone;
       ctx.strokeStyle = COLORS.targetBorder;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = isHovered ? 3 : 2;
       ctx.setLineDash([7, 5]);
       ctx.beginPath();
       ctx.arc(target.x, target.y, target.radius * pulse, 0, Math.PI * 2);
@@ -224,7 +226,7 @@ export class Renderer {
       ctx.arc(target.x, target.y, 5, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-    }
+    });
   }
 
   drawChains(ctx, capstans, barges) {
@@ -292,10 +294,24 @@ export class Renderer {
     }
   }
 
-  drawCapstans(ctx, capstans) {
+  drawCapstans(ctx, capstans, uiState = {}) {
     for (const capstan of capstans) {
+      const isHovered = uiState.hoveredCapstanId === capstan.id;
+      const isSelected = uiState.selectedCapstanId === capstan.id;
+      const isNearby = uiState.nearbyCapstanId === capstan.id;
+
       ctx.save();
       ctx.translate(capstan.x, capstan.y);
+
+      // Interaction / selection ring
+      if (isHovered || isSelected || isNearby) {
+        ctx.strokeStyle = isNearby ? COLORS.coralAlt : 'rgba(255, 209, 102, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, capstan.radius + 8 + Math.sin(this.wavePhase * 3) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.rotate(capstan.angle);
       ctx.shadowColor = capstan.isWinding ? COLORS.coralAltGlow : 'rgba(255, 209, 102, 0.35)';
       ctx.shadowBlur = capstan.isWinding ? 16 : 8;
@@ -315,20 +331,66 @@ export class Renderer {
       ctx.lineTo(0, capstan.radius + 4);
       ctx.stroke();
       ctx.restore();
+
+      if (isNearby) {
+        ctx.save();
+        ctx.fillStyle = '#eef9fb';
+        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(capstan.isWinding ? 'WINDING' : '[SPACE / E] Wind', capstan.x, capstan.y - 26);
+        ctx.restore();
+      }
     }
   }
 
   drawPlayer(ctx, p) {
+    const bob = p.isMoving ? Math.sin(p.animTime) * 2.5 : Math.sin(p.animTime) * 1.2;
+    const stride = p.isMoving ? Math.sin(p.animTime) * 5 : 0;
+
     ctx.save();
+    ctx.translate(p.x, p.y + bob);
+
+    // Walking / idle feet
+    ctx.fillStyle = '#e09f3e';
+    ctx.beginPath();
+    ctx.arc(-5 + stride, p.radius - 1, 4, 0, Math.PI * 2);
+    ctx.arc(5 - stride, p.radius - 1, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Diver / harbor pilot body
     ctx.shadowColor = 'rgba(255, 209, 102, 0.45)';
     ctx.shadowBlur = 10;
     ctx.fillStyle = COLORS.player;
     ctx.strokeStyle = '#0b1d2b';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    // Visor facing direction
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#38f2d1';
+    ctx.beginPath();
+    ctx.arc(p.facing * 4, -2, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawControlHints(ctx, player) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 20, 30, 0.65)';
+    ctx.beginPath();
+    ctx.roundRect(14, CANVAS_HEIGHT - 32, 520, 22, 6);
+    ctx.fill();
+
+    ctx.fillStyle = '#93c4cf';
+    ctx.font = '500 11px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    const hint = player.activeCapstan
+      ? 'Near Capstan: Hold [Space] or [E] (or Click & Hold) to wind chain  |  [R] Reset'
+      : 'Move: [WASD] / [Arrows]  |  Select: [Click] Capstan  |  Wind: [Space] / [E]  |  [R] Reset';
+    ctx.fillText(hint, 24, CANVAS_HEIGHT - 17);
     ctx.restore();
   }
 }

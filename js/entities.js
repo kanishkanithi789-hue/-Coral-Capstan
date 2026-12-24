@@ -5,6 +5,9 @@ export class Player {
     this.radius = 13;
     this.vx = 0;
     this.vy = 0;
+    this.facing = 1;
+    this.animTime = 0;
+    this.isMoving = false;
     this.activeCapstan = null;
   }
 }

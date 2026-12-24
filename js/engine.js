@@ -19,6 +19,8 @@ export class GameEngine {
     this.hud = hudCallbacks;
 
     this.keys = new Set();
+    this.mouse = { x: 0, y: 0, down: false, hoveredCapstanId: null, hoveredTargetIndex: -1 };
+    this.selectedCapstanId = null;
     this.levelIndex = 0;
     this.score = 0;
     this.elapsedTime = 0;
@@ -29,6 +31,14 @@ export class GameEngine {
     this.state = null;
     this.bindInput();
     this.loadLevel(0);
+  }
+
+  getCanvasCoords(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * CANVAS_WIDTH,
+      y: ((e.clientY - rect.top) / rect.height) * CANVAS_HEIGHT,
+    };
   }
 
   bindInput() {
@@ -46,6 +56,44 @@ export class GameEngine {
 
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.key.toLowerCase());
+    });
+
+    this.canvas.addEventListener('mousemove', (e) => {
+      const pos = this.getCanvasCoords(e);
+      this.mouse.x = pos.x;
+      this.mouse.y = pos.y;
+      if (!this.state) return;
+
+      this.mouse.hoveredCapstanId = null;
+      for (const c of this.state.capstans) {
+        if (Math.hypot(pos.x - c.x, pos.y - c.y) <= c.radius + 10) {
+          this.mouse.hoveredCapstanId = c.id;
+          break;
+        }
+      }
+
+      this.mouse.hoveredTargetIndex = this.state.targets.findIndex(
+        (t) => Math.hypot(pos.x - t.x, pos.y - t.y) <= t.radius
+      );
+    });
+
+    this.canvas.addEventListener('mousedown', (e) => {
+      const pos = this.getCanvasCoords(e);
+      this.mouse.x = pos.x;
+      this.mouse.y = pos.y;
+      this.mouse.down = true;
+      if (!this.state) return;
+
+      const clickedCapstan = this.state.capstans.find(
+        (c) => Math.hypot(pos.x - c.x, pos.y - c.y) <= c.radius + 12
+      );
+      if (clickedCapstan) {
+        this.selectedCapstanId = clickedCapstan.id;
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      this.mouse.down = false;
     });
   }
 
@@ -84,7 +132,12 @@ export class GameEngine {
       this.update(dt);
     }
 
-    this.renderer.render(this.state, dt);
+    this.renderer.render(this.state, dt, {
+      hoveredCapstanId: this.mouse.hoveredCapstanId,
+      hoveredTargetIndex: this.mouse.hoveredTargetIndex,
+      selectedCapstanId: this.selectedCapstanId,
+      nearbyCapstanId: this.state?.player?.activeCapstan || null,
+    });
     this.rafId = requestAnimationFrame((ts) => this.loop(ts));
   }
 
@@ -92,7 +145,7 @@ export class GameEngine {
     this.elapsedTime += dt;
     const { player, dockBounds, capstans, barges, corals, targets } = this.state;
 
-    // Player movement
+    // Smooth 2D player movement with acceleration & deceleration
     let dx = 0;
     let dy = 0;
     if (this.keys.has('w') || this.keys.has('arrowup')) dy -= 1;
@@ -100,29 +153,60 @@ export class GameEngine {
     if (this.keys.has('a') || this.keys.has('arrowleft')) dx -= 1;
     if (this.keys.has('d') || this.keys.has('arrowright')) dx += 1;
 
+    const accel = 1100;
+    const friction = 0.84;
+
     if (dx !== 0 || dy !== 0) {
       const len = Math.hypot(dx, dy);
-      player.x += (dx / len) * PLAYER_SPEED * dt;
-      player.y += (dy / len) * PLAYER_SPEED * dt;
+      player.vx += (dx / len) * accel * dt;
+      player.vy += (dy / len) * accel * dt;
+      if (dx !== 0) player.facing = dx > 0 ? 1 : -1;
+    } else {
+      player.vx *= Math.pow(friction, dt * 60);
+      player.vy *= Math.pow(friction, dt * 60);
     }
 
-    // Clamp player to dock bounds
-    player.x = Math.max(
-      dockBounds.x + player.radius,
-      Math.min(dockBounds.x + dockBounds.width - player.radius, player.x)
-    );
-    player.y = Math.max(
-      dockBounds.y + player.radius,
-      Math.min(dockBounds.y + dockBounds.height - player.radius, player.y)
-    );
+    const speed = Math.hypot(player.vx, player.vy);
+    if (speed > PLAYER_SPEED) {
+      player.vx = (player.vx / speed) * PLAYER_SPEED;
+      player.vy = (player.vy / speed) * PLAYER_SPEED;
+    }
+    if (speed < 4 && dx === 0 && dy === 0) {
+      player.vx = 0;
+      player.vy = 0;
+    }
 
-    // Capstan interaction
-    const isWindingInput = this.keys.has(' ') || this.keys.has('e');
+    player.isMoving = Math.hypot(player.vx, player.vy) > 12;
+    player.animTime += dt * (player.isMoving ? 10 : 3);
+
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    // Platform collision & movement boundaries
+    const minX = dockBounds.x + player.radius;
+    const maxX = dockBounds.x + dockBounds.width - player.radius;
+    const minY = dockBounds.y + player.radius;
+    const maxY = dockBounds.y + dockBounds.height - player.radius;
+
+    if (player.x < minX) { player.x = minX; player.vx = 0; }
+    if (player.x > maxX) { player.x = maxX; player.vx = 0; }
+    if (player.y < minY) { player.y = minY; player.vy = 0; }
+    if (player.y > maxY) { player.y = maxY; player.vy = 0; }
+
+    // Capstan interaction (keyboard Space/E or holding mouse on selected capstan)
+    const isWindingInput = this.keys.has(' ') || this.keys.has('e') || this.mouse.down;
     let chainStatus = 'Idle';
+    player.activeCapstan = null;
 
     for (const capstan of capstans) {
       const dist = Math.hypot(player.x - capstan.x, player.y - capstan.y);
-      capstan.isWinding = isWindingInput && dist <= CAPSTAN_INTERACT_RADIUS;
+      if (dist <= CAPSTAN_INTERACT_RADIUS) {
+        player.activeCapstan = capstan.id;
+      }
+      const mouseSelected = this.mouse.down && this.selectedCapstanId === capstan.id;
+      capstan.isWinding =
+        dist <= CAPSTAN_INTERACT_RADIUS &&
+        (this.keys.has(' ') || this.keys.has('e') || mouseSelected);
 
       if (capstan.isWinding) {
         capstan.angle += dt * 4.2;
