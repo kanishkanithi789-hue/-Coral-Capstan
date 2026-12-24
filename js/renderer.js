@@ -470,7 +470,13 @@ export class Renderer {
         ctx.restore();
       }
 
-      ctx.fillStyle = capstan.isWinding ? COLORS.capstanActive : COLORS.capstan;
+      ctx.fillStyle = capstan.isOverloaded
+        ? '#ff5e7e'
+        : capstan.isWinding
+          ? COLORS.capstanActive
+          : capstan.connectedTargetIndex !== null || isNearby
+            ? COLORS.capstan
+            : '#8a9ba8';
       ctx.beginPath();
       ctx.arc(0, 0, capstan.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -512,12 +518,17 @@ export class Renderer {
         ctx.restore();
       }
 
-      if (isNearby) {
+      if (isNearby || capstan.isOverloaded) {
         ctx.save();
-        ctx.fillStyle = '#eef9fb';
+        ctx.fillStyle = capstan.isOverloaded ? '#ff5e7e' : '#eef9fb';
         ctx.font = '600 11px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(capstan.isWinding ? 'WINDING' : '[SPACE / E] Wind', capstan.x, capstan.y - 26);
+        const label = capstan.isOverloaded
+          ? 'OVERLOADED!'
+          : capstan.isWinding
+            ? 'WINDING'
+            : '[SPACE / E] Wind';
+        ctx.fillText(label, capstan.x, capstan.y - 26);
         ctx.restore();
       }
     }

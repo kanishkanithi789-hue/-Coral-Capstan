@@ -29,6 +29,7 @@ export class Capstan {
     this.ratchetClickTimer = 0;
     this.lastToothIndex = 0;
     this.connectedTargetIndex = null;
+    this.isOverloaded = false;
   }
 }
 

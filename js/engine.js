@@ -95,7 +95,17 @@ export class GameEngine {
         (c) => Math.hypot(pos.x - c.x, pos.y - c.y) <= c.radius + 12
       );
       if (clickedCapstan) {
-        if (this.selectedCapstanId === clickedCapstan.id && clickedCapstan.connectedTargetIndex !== null) {
+        const prev = this.selectedCapstanId
+          ? this.state.capstans.find((c) => c.id === this.selectedCapstanId)
+          : null;
+
+        if (prev && prev.id !== clickedCapstan.id && prev.connectedTargetIndex !== null) {
+          // Transfer chain connection to the clicked capstan
+          clickedCapstan.connectedTargetIndex = prev.connectedTargetIndex;
+          prev.connectedTargetIndex = null;
+          this.selectedCapstanId = clickedCapstan.id;
+          this.setFeedback(`Chain Transferred to ${clickedCapstan.id.toUpperCase()}`, '#38f2d1');
+        } else if (this.selectedCapstanId === clickedCapstan.id && clickedCapstan.connectedTargetIndex !== null) {
           clickedCapstan.connectedTargetIndex = null;
           this.setFeedback('Chain Disconnected', '#ffd166');
         } else {
@@ -315,6 +325,12 @@ export class GameEngine {
         capstan.rotationProgress = Math.max(0, capstan.rotationProgress - dt * 1.5);
         capstan.tension = capstan.rotationProgress / capstan.maxRotations;
         chainStatus = `Unwinding ${capstan.id.toUpperCase()}`;
+      }
+
+      // Overloaded node detection
+      capstan.isOverloaded = capstan.tension >= 0.95;
+      if (capstan.isOverloaded && capstan.isWinding) {
+        chainStatus = `${capstan.id.toUpperCase()} OVERLOADED!`;
       }
 
       // Trigger ratchet tooth click effect every 45 degrees (PI/4)
