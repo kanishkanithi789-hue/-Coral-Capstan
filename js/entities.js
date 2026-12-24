@@ -50,6 +50,7 @@ export class Barge {
     this.vy = 0;
     this.docked = false;
     this.damaged = false;
+    this.trappedTimer = 0;
   }
 }
 

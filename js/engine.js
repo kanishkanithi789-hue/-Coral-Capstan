@@ -468,6 +468,23 @@ export class GameEngine {
         }
       }
 
+      // Trapped barge failure detection
+      const bargeSpeed = Math.hypot(barge.vx, barge.vy);
+      const atBoundary =
+        barge.x <= barge.width / 2 + 2 ||
+        barge.x >= CANVAS_WIDTH - barge.width / 2 - 2 ||
+        barge.y >= CANVAS_HEIGHT - barge.height / 2 - 2;
+      if (!barge.docked && atBoundary && bargeSpeed < 4) {
+        barge.trappedTimer += dt;
+        if (barge.trappedTimer >= 5.0) {
+          this.status = 'game_over';
+          this.hud.onGameOver('Barge Trapped!', 'The barge became permanently trapped against the reef.');
+          return;
+        }
+      } else {
+        barge.trappedTimer = 0;
+      }
+
       // Active calcifying barrier collision
       for (const barrier of barriers) {
         if (barrier.state === 'active' && barrier.growth > 0.35) {

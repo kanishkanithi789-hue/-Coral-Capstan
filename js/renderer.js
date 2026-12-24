@@ -55,6 +55,7 @@ export class Renderer {
     this.drawCapstans(ctx, state.capstans, uiState);
     this.drawPlayer(ctx, state.player);
     this.drawTutorialAndProgress(ctx, state);
+    this.drawHazardHud(ctx, state);
     this.drawFeedbackToast(ctx, uiState.feedback);
     this.drawControlHints(ctx, state.player);
   }
@@ -407,6 +408,36 @@ export class Renderer {
         this.drawChainLinks(ctx, capstan.x, capstan.y, target.x, target.y, '#ffd166', capstan.isWinding);
       }
     }
+  }
+
+  drawHazardHud(ctx, state) {
+    const hasBarriers = state.barriers && state.barriers.length > 0;
+    const hasTiles = state.unstableTiles && state.unstableTiles.length > 0;
+    const hasCycle = state.cyclePeriod > 0;
+    if (!hasBarriers && !hasTiles && !hasCycle) return;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 20, 30, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(CANVAS_WIDTH - 214, 108, 200, 54, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('ACTIVE HAZARDS', CANVAS_WIDTH - 202, 124);
+
+    ctx.fillStyle = '#eef9fb';
+    ctx.font = '500 10px system-ui, sans-serif';
+    const items = [];
+    if (hasCycle) items.push(`Currents (${state.cyclePeriod}s)`);
+    if (hasBarriers) items.push('Tide Barriers');
+    if (hasTiles) items.push('Unstable Tiles');
+    ctx.fillText(items.join(' • '), CANVAS_WIDTH - 202, 142);
+    ctx.restore();
   }
 
   drawFeedbackToast(ctx, feedback) {
