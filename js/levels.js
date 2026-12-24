@@ -55,31 +55,36 @@ export const LEVELS = [
   },
   {
     name: 'Coral Channel',
-    parTime: 28,
+    parTime: 34,
+    hasCalcifyingBarriers: true,
     current: { vx: -18, vy: 10 },
     cyclePeriod: 8,
     currentZones: [
       { x: 40, y: 120, width: 340, height: 170, vx: -28, vy: 6, label: 'Westward Jet' },
       { x: 420, y: 240, width: 340, height: 190, vx: 26, vy: -10, label: 'Eastward Eddy' },
     ],
+    barriers: [
+      { x: 340, y: 240, width: 100, height: 20, period: 9, activeDuration: 3.5, phase: 1.5 },
+    ],
     dockBounds: { x: 20, y: 20, width: 760, height: 80 },
     playerStart: { x: 400, y: 58 },
     capstans: [
-      { id: 'c1', x: 190, y: 82, bargeId: 'b1' },
-      { id: 'c2', x: 610, y: 82, bargeId: 'b2' },
+      { id: 'c1', x: 180, y: 82, bargeId: 'b1', maxRotations: 11 },
+      { id: 'c2', x: 400, y: 82, bargeId: 'b1', maxRotations: 11 },
+      { id: 'c3', x: 620, y: 82, bargeId: 'b1', maxRotations: 11 },
     ],
     barges: [
-      { id: 'b1', x: 220, y: 410, width: 52, height: 30 },
-      { id: 'b2', x: 580, y: 410, width: 52, height: 30 },
+      { id: 'b1', x: 180, y: 415, width: 58, height: 32, mass: 2.3 },
     ],
     targets: [
-      { x: 190, y: 170, radius: 34, bargeId: 'b1' },
-      { x: 610, y: 170, radius: 34, bargeId: 'b2' },
+      { x: 260, y: 290, radius: 32, bargeId: null, isCheckpoint: true },
+      { x: 470, y: 220, radius: 32, bargeId: null, isCheckpoint: true },
+      { x: 620, y: 165, radius: 34, bargeId: 'b1', isDestination: true },
     ],
     corals: [
-      { x: 400, y: 260, radius: 38 },
-      { x: 130, y: 290, radius: 24 },
-      { x: 670, y: 290, radius: 24 },
+      { x: 380, y: 340, radius: 36 },
+      { x: 120, y: 260, radius: 28 },
+      { x: 560, y: 310, radius: 30 },
     ],
   },
   {
