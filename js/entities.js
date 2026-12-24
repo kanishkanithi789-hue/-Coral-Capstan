@@ -13,7 +13,7 @@ export class Player {
 }
 
 export class Capstan {
-  constructor({ id, x, y, bargeId, maxChain = 460 }) {
+  constructor({ id, x, y, bargeId, maxChain = 460, maxRotations = 12 }) {
     this.id = id;
     this.x = x;
     this.y = y;
@@ -22,6 +22,12 @@ export class Capstan {
     this.maxChain = maxChain;
     this.angle = 0;
     this.isWinding = false;
+    this.direction = 0; // 1 = CW, -1 = CCW, 0 = idle
+    this.rotationProgress = 0;
+    this.maxRotations = maxRotations;
+    this.tension = 0;
+    this.ratchetClickTimer = 0;
+    this.lastToothIndex = 0;
     this.connectedTargetIndex = null;
   }
 }

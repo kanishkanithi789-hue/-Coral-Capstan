@@ -19,7 +19,7 @@ export class GameEngine {
     this.hud = hudCallbacks;
 
     this.keys = new Set();
-    this.mouse = { x: 0, y: 0, down: false, hoveredCapstanId: null, hoveredTargetIndex: -1 };
+    this.mouse = { x: 0, y: 0, down: false, rightDown: false, hoveredCapstanId: null, hoveredTargetIndex: -1 };
     this.selectedCapstanId = null;
     this.feedback = { text: '', color: '#38f2d1', timer: 0 };
     this.levelIndex = 0;
@@ -78,10 +78,16 @@ export class GameEngine {
       );
     });
 
+    this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
     this.canvas.addEventListener('mousedown', (e) => {
       const pos = this.getCanvasCoords(e);
       this.mouse.x = pos.x;
       this.mouse.y = pos.y;
+      if (e.button === 2) {
+        this.mouse.rightDown = true;
+        return;
+      }
       this.mouse.down = true;
       if (!this.state) return;
 
@@ -128,6 +134,7 @@ export class GameEngine {
 
     window.addEventListener('mouseup', () => {
       this.mouse.down = false;
+      this.mouse.rightDown = false;
     });
   }
 
@@ -238,34 +245,63 @@ export class GameEngine {
     if (player.y < minY) { player.y = minY; player.vy = 0; }
     if (player.y > maxY) { player.y = maxY; player.vy = 0; }
 
-    // Capstan interaction (keyboard Space/E or holding mouse on selected capstan)
-    const isWindingInput = this.keys.has(' ') || this.keys.has('e') || this.mouse.down;
+    // Capstan ratchet rotation (CW: Space/E/Left-Click, CCW: Q/Right-Click)
     let chainStatus = 'Idle';
     player.activeCapstan = null;
 
     for (const capstan of capstans) {
+      if (capstan.ratchetClickTimer > 0) {
+        capstan.ratchetClickTimer = Math.max(0, capstan.ratchetClickTimer - dt);
+      }
+
       const dist = Math.hypot(player.x - capstan.x, player.y - capstan.y);
       if (dist <= CAPSTAN_INTERACT_RADIUS) {
         player.activeCapstan = capstan.id;
       }
-      const mouseSelected = this.mouse.down && this.selectedCapstanId === capstan.id;
-      capstan.isWinding =
-        dist <= CAPSTAN_INTERACT_RADIUS &&
-        (this.keys.has(' ') || this.keys.has('e') || mouseSelected);
 
-      if (capstan.isWinding) {
-        capstan.angle += dt * 4.2;
-        chainStatus = `Winding ${capstan.id.toUpperCase()}`;
-        const barge = barges.find((b) => b.id === capstan.bargeId);
-        if (barge && !barge.docked) {
-          const toCapX = capstan.x - barge.x;
-          const toCapY = capstan.y - barge.y;
-          const chainLen = Math.hypot(toCapX, toCapY);
-          if (chainLen > MIN_CHAIN_LENGTH) {
-            barge.vx += (toCapX / chainLen) * WIND_SPEED * dt * 3.2;
-            barge.vy += (toCapY / chainLen) * WIND_SPEED * dt * 3.2;
+      const inRange = dist <= CAPSTAN_INTERACT_RADIUS;
+      const cwInput = this.keys.has(' ') || this.keys.has('e') || (this.mouse.down && this.selectedCapstanId === capstan.id);
+      const ccwInput = this.keys.has('q') || (this.mouse.rightDown && this.selectedCapstanId === capstan.id);
+
+      capstan.direction = 0;
+      capstan.isWinding = false;
+
+      if (inRange && cwInput && !ccwInput) {
+        if (capstan.rotationProgress < capstan.maxRotations) {
+          capstan.direction = 1;
+          capstan.isWinding = true;
+          capstan.angle += dt * 4.2;
+          capstan.rotationProgress = Math.min(capstan.maxRotations, capstan.rotationProgress + dt * 1.5);
+          capstan.tension = capstan.rotationProgress / capstan.maxRotations;
+          chainStatus = `Winding ${capstan.id.toUpperCase()} (${Math.round(capstan.tension * 100)}%)`;
+
+          const barge = barges.find((b) => b.id === capstan.bargeId);
+          if (barge && !barge.docked) {
+            const toCapX = capstan.x - barge.x;
+            const toCapY = capstan.y - barge.y;
+            const chainLen = Math.hypot(toCapX, toCapY);
+            if (chainLen > MIN_CHAIN_LENGTH) {
+              barge.vx += (toCapX / chainLen) * WIND_SPEED * dt * 3.2;
+              barge.vy += (toCapY / chainLen) * WIND_SPEED * dt * 3.2;
+            }
           }
+        } else {
+          chainStatus = `${capstan.id.toUpperCase()} Max Tension`;
         }
+      } else if (inRange && ccwInput && capstan.rotationProgress > 0) {
+        capstan.direction = -1;
+        capstan.isWinding = true;
+        capstan.angle -= dt * 3.6;
+        capstan.rotationProgress = Math.max(0, capstan.rotationProgress - dt * 1.5);
+        capstan.tension = capstan.rotationProgress / capstan.maxRotations;
+        chainStatus = `Unwinding ${capstan.id.toUpperCase()}`;
+      }
+
+      // Trigger ratchet tooth click effect every 45 degrees (PI/4)
+      const toothIndex = Math.floor(capstan.angle / (Math.PI / 4));
+      if (toothIndex !== capstan.lastToothIndex) {
+        capstan.lastToothIndex = toothIndex;
+        capstan.ratchetClickTimer = 0.14;
       }
     }
 

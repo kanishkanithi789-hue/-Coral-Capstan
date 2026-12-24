@@ -395,6 +395,16 @@ export class Renderer {
       ctx.shadowColor = capstan.isWinding ? COLORS.coralAltGlow : 'rgba(255, 209, 102, 0.35)';
       ctx.shadowBlur = capstan.isWinding ? 16 : 8;
 
+      // Ratchet gear teeth
+      ctx.fillStyle = '#0b1d2b';
+      for (let t = 0; t < 8; t++) {
+        const ta = (t * Math.PI) / 4;
+        ctx.save();
+        ctx.rotate(ta);
+        ctx.fillRect(capstan.radius - 2, -2.5, 5, 5);
+        ctx.restore();
+      }
+
       ctx.fillStyle = capstan.isWinding ? COLORS.capstanActive : COLORS.capstan;
       ctx.beginPath();
       ctx.arc(0, 0, capstan.radius, 0, Math.PI * 2);
@@ -410,6 +420,32 @@ export class Renderer {
       ctx.lineTo(0, capstan.radius + 4);
       ctx.stroke();
       ctx.restore();
+
+      // Tension gauge arc & ratchet click spark
+      if (capstan.tension > 0) {
+        ctx.save();
+        ctx.strokeStyle = capstan.tension > 0.85 ? '#ff5e7e' : COLORS.coralAlt;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(
+          capstan.x,
+          capstan.y,
+          capstan.radius + 5,
+          -Math.PI / 2,
+          -Math.PI / 2 + Math.PI * 2 * capstan.tension
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (capstan.ratchetClickTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = '#fff3b0';
+        ctx.beginPath();
+        ctx.arc(capstan.x + capstan.radius + 4, capstan.y - 4, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       if (isNearby) {
         ctx.save();
