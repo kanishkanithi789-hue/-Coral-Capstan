@@ -82,3 +82,15 @@ export class CalcifyingBarrier {
     this.growth = 0;
   }
 }
+
+export class UnstableTile {
+  constructor({ x, y, width = 64, height = 80 }) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+    this.timer = 2.0;
+    this.state = 'intact'; // 'intact' | 'crumbling' | 'collapsed'
+    this.fallOffset = 0;
+  }
+}

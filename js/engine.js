@@ -7,7 +7,7 @@ import {
   WATER_DRAG,
   MIN_CHAIN_LENGTH,
 } from './constants.js';
-import { Player, Capstan, Barge, CoralObstacle, TargetZone, CalcifyingBarrier } from './entities.js';
+import { Player, Capstan, Barge, CoralObstacle, TargetZone, CalcifyingBarrier, UnstableTile } from './entities.js';
 import { LEVELS } from './levels.js';
 import { Renderer } from './renderer.js';
 
@@ -171,6 +171,7 @@ export class GameEngine {
       targets: level.targets.map((t) => new TargetZone(t)),
       corals: level.corals.map((o) => new CoralObstacle(o)),
       barriers: (level.barriers || []).map((b) => new CalcifyingBarrier(b)),
+      unstableTiles: (level.unstableTiles || []).map((u) => new UnstableTile(u)),
     };
 
     this.syncHud('Idle');
@@ -225,7 +226,29 @@ export class GameEngine {
     if (this.feedback.timer > 0) {
       this.feedback.timer = Math.max(0, this.feedback.timer - dt);
     }
-    const { player, dockBounds, capstans, barges, corals, targets, barriers } = this.state;
+    const { player, dockBounds, capstans, barges, corals, targets, barriers, unstableTiles } = this.state;
+
+    // Update unstable reef floor tiles
+    for (const tile of unstableTiles) {
+      const inside =
+        player.x >= tile.x &&
+        player.x <= tile.x + tile.width &&
+        player.y >= tile.y &&
+        player.y <= tile.y + tile.height;
+
+      if (tile.state === 'intact' && inside) {
+        tile.state = 'crumbling';
+      } else if (tile.state === 'crumbling') {
+        tile.timer -= dt;
+        if (tile.timer <= 0) {
+          tile.timer = 0;
+          tile.state = 'collapsed';
+          this.setFeedback('Reef Tile Collapsed!', '#ff5e7e');
+        }
+      } else if (tile.state === 'collapsed') {
+        tile.fallOffset = Math.min(40, tile.fallOffset + dt * 120);
+      }
+    }
 
     // Update calcifying tide barriers
     for (const barrier of barriers) {
@@ -291,6 +314,25 @@ export class GameEngine {
     if (player.x > maxX) { player.x = maxX; player.vx = 0; }
     if (player.y < minY) { player.y = minY; player.vy = 0; }
     if (player.y > maxY) { player.y = maxY; player.vy = 0; }
+
+    // Prevent player from walking across collapsed tile gaps
+    for (const tile of unstableTiles) {
+      if (tile.state === 'collapsed') {
+        const cx = Math.max(tile.x, Math.min(player.x, tile.x + tile.width));
+        const cy = Math.max(tile.y, Math.min(player.y, tile.y + tile.height));
+        const dxGap = player.x - cx;
+        const dyGap = player.y - cy;
+        const distGap = Math.hypot(dxGap, dyGap);
+        if (distGap < player.radius) {
+          if (player.x < tile.x + tile.width / 2) {
+            player.x = tile.x - player.radius;
+          } else {
+            player.x = tile.x + tile.width + player.radius;
+          }
+          player.vx = 0;
+        }
+      }
+    }
 
     // Capstan ratchet rotation (CW: Space/E/Left-Click, CCW: Q/Right-Click)
     let chainStatus = 'Idle';

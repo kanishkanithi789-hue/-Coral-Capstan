@@ -91,6 +91,11 @@ export const LEVELS = [
     name: 'Cross-Current',
     parTime: 32,
     hasCalcifyingBarriers: true,
+    hasUnstableTiles: true,
+    unstableTiles: [
+      { x: 260, y: 20, width: 64, height: 80 },
+      { x: 480, y: 20, width: 64, height: 80 },
+    ],
     barriers: [
       { x: 350, y: 245, width: 110, height: 22, period: 9, activeDuration: 3.5, phase: 0 },
     ],

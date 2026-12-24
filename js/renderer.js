@@ -46,6 +46,7 @@ export class Renderer {
     this.drawSeaPlants(ctx);
     this.drawBubblesAndMotes(ctx, dt);
     this.drawCoralPlatform(ctx, state.dockBounds);
+    this.drawUnstableTiles(ctx, state.unstableTiles);
     this.drawTargetZones(ctx, state.targets, uiState);
     this.drawChains(ctx, state.capstans, state.barges, state.targets, uiState);
     this.drawCoralObstacles(ctx, state.corals);
@@ -270,6 +271,43 @@ export class Renderer {
     ctx.roundRect(d.x, d.y, d.width, d.height, 10);
     ctx.stroke();
     ctx.restore();
+  }
+
+  drawUnstableTiles(ctx, tiles = []) {
+    for (const t of tiles) {
+      ctx.save();
+      if (t.state === 'collapsed') {
+        // Dark unusable gap
+        ctx.fillStyle = '#03111c';
+        ctx.fillRect(t.x, t.y, t.width, t.height);
+        ctx.strokeStyle = 'rgba(255, 94, 126, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(t.x + 1, t.y + 1, t.width - 2, t.height - 2);
+      } else {
+        const isCrumbling = t.state === 'crumbling';
+        const shakeX = isCrumbling ? Math.sin(this.wavePhase * 18) * 2 : 0;
+        ctx.fillStyle = isCrumbling ? 'rgba(255, 94, 126, 0.35)' : 'rgba(255, 209, 102, 0.14)';
+        ctx.strokeStyle = isCrumbling ? '#ff5e7e' : 'rgba(255, 209, 102, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.fillRect(t.x + shakeX, t.y, t.width, t.height);
+        ctx.strokeRect(t.x + shakeX, t.y, t.width, t.height);
+
+        // Crack lines
+        ctx.beginPath();
+        ctx.moveTo(t.x + shakeX + 10, t.y + 14);
+        ctx.lineTo(t.x + shakeX + t.width * 0.55, t.y + t.height * 0.5);
+        ctx.lineTo(t.x + shakeX + t.width - 12, t.y + t.height - 16);
+        ctx.stroke();
+
+        if (isCrumbling) {
+          ctx.fillStyle = '#ffd166';
+          ctx.font = '700 13px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${t.timer.toFixed(1)}s`, t.x + t.width / 2, t.y + t.height / 2 + 5);
+        }
+      }
+      ctx.restore();
+    }
   }
 
   drawTargetZones(ctx, targets, uiState = {}) {
