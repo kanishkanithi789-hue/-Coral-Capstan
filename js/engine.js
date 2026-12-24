@@ -105,6 +105,8 @@ export class GameEngine {
     this.state = {
       name: level.name,
       parTime: level.parTime,
+      current: level.current || { vx: 0, vy: 0 },
+      tutorialSteps: level.tutorialSteps || null,
       dockBounds: { ...level.dockBounds },
       player: new Player(level.playerStart.x, level.playerStart.y),
       capstans: level.capstans.map((c) => new Capstan(c)),
@@ -225,7 +227,12 @@ export class GameEngine {
     }
 
     // Barge physics & collisions
+    const current = this.state.current;
     for (const barge of barges) {
+      if (!barge.docked) {
+        barge.vx += current.vx * dt;
+        barge.vy += current.vy * dt;
+      }
       barge.vx *= WATER_DRAG;
       barge.vy *= WATER_DRAG;
       barge.x += barge.vx * dt;

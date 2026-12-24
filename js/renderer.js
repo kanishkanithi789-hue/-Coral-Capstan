@@ -50,6 +50,7 @@ export class Renderer {
     this.drawBarges(ctx, state.barges);
     this.drawCapstans(ctx, state.capstans, uiState);
     this.drawPlayer(ctx, state.player);
+    this.drawTutorialAndProgress(ctx, state);
     this.drawControlHints(ctx, state.player);
   }
 
@@ -225,6 +226,14 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(target.x, target.y, 5, 0, Math.PI * 2);
       ctx.stroke();
+
+      if (target.isDestination || target.bargeId) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = COLORS.coralAlt;
+        ctx.font = '700 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('DESTINATION', target.x, target.y + target.radius + 14);
+      }
       ctx.restore();
     });
   }
@@ -374,6 +383,51 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(p.facing * 4, -2, 4.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  drawTutorialAndProgress(ctx, state) {
+    // Progress indicator toward destination
+    const dest = state.targets.find((t) => t.bargeId);
+    const barge = dest ? state.barges.find((b) => b.id === dest.bargeId) : null;
+    if (dest && barge) {
+      const dist = Math.hypot(barge.x - dest.x, barge.y - dest.y);
+      const progress = Math.max(0, Math.min(1, 1 - dist / 320));
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(5, 20, 30, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(CANVAS_WIDTH - 214, CANVAS_HEIGHT - 34, 200, 24, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#93c4cf';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Haul Progress: ${Math.round(progress * 100)}%`, CANVAS_WIDTH - 204, CANVAS_HEIGHT - 19);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(CANVAS_WIDTH - 102, CANVAS_HEIGHT - 25, 78, 6);
+      ctx.fillStyle = COLORS.coralAlt;
+      ctx.fillRect(CANVAS_WIDTH - 102, CANVAS_HEIGHT - 25, 78 * progress, 6);
+      ctx.restore();
+    }
+
+    if (!state.tutorialSteps) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 20, 30, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(14, 112, 278, 68, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(56, 242, 209, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#eef9fb';
+    ctx.font = '500 11px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    state.tutorialSteps.forEach((step, i) => {
+      ctx.fillText(step, 24, 131 + i * 18);
+    });
     ctx.restore();
   }
 

@@ -1,21 +1,31 @@
 export const LEVELS = [
   {
     name: 'Harbor Berth',
-    parTime: 18,
+    parTime: 22,
+    hasCalcifyingBarriers: false,
+    hasUnstableTiles: false,
+    current: { vx: -14, vy: 8 },
+    tutorialSteps: [
+      '1. Walk to a Capstan node (WASD / Arrows)',
+      '2. Hold [Space] / [E] or Click & Hold to wind chain',
+      '3. Haul the heavy barge to the Destination marker',
+    ],
     dockBounds: { x: 20, y: 20, width: 760, height: 80 },
     playerStart: { x: 120, y: 60 },
     capstans: [
-      { id: 'c1', x: 400, y: 82, bargeId: 'b1' },
+      { id: 'c1', x: 280, y: 82, bargeId: 'b1' },
+      { id: 'c2', x: 520, y: 82, bargeId: 'b1' },
     ],
     barges: [
-      { id: 'b1', x: 400, y: 390, width: 56, height: 32 },
+      { id: 'b1', x: 400, y: 390, width: 58, height: 34 },
     ],
     targets: [
-      { x: 400, y: 170, radius: 36, bargeId: 'b1' },
+      { x: 280, y: 175, radius: 34, bargeId: null },
+      { x: 520, y: 175, radius: 36, bargeId: 'b1', isDestination: true },
     ],
     corals: [
-      { x: 270, y: 280, radius: 28 },
-      { x: 530, y: 280, radius: 28 },
+      { x: 190, y: 285, radius: 26 },
+      { x: 610, y: 285, radius: 26 },
     ],
   },
   {
