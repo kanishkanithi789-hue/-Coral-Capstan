@@ -30,22 +30,27 @@ export const LEVELS = [
   },
   {
     name: 'Twin Winch',
-    parTime: 24,
+    parTime: 28,
+    hasCalcifyingBarriers: false,
+    hasUnstableTiles: false,
+    current: { vx: -22, vy: 14 },
     dockBounds: { x: 20, y: 20, width: 760, height: 80 },
     playerStart: { x: 100, y: 60 },
     capstans: [
-      { id: 'c1', x: 240, y: 82, bargeId: 'b1' },
-      { id: 'c2', x: 560, y: 82, bargeId: 'b1' },
+      { id: 'c1', x: 240, y: 82, bargeId: 'b1', maxRotations: 10 },
+      { id: 'c2', x: 560, y: 82, bargeId: 'b1', maxRotations: 10 },
     ],
     barges: [
-      { id: 'b1', x: 220, y: 400, width: 56, height: 32 },
+      { id: 'b1', x: 200, y: 405, width: 64, height: 36, mass: 2.6 },
     ],
     targets: [
-      { x: 560, y: 175, radius: 34, bargeId: 'b1' },
+      { x: 240, y: 240, radius: 34, bargeId: null, isCheckpoint: true },
+      { x: 420, y: 210, radius: 34, bargeId: null, isCheckpoint: true },
+      { x: 560, y: 175, radius: 36, bargeId: 'b1', isDestination: true },
     ],
     corals: [
-      { x: 380, y: 290, radius: 42 },
-      { x: 220, y: 220, radius: 26 },
+      { x: 380, y: 310, radius: 40 },
+      { x: 160, y: 210, radius: 24 },
     ],
   },
   {

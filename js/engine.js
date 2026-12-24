@@ -338,7 +338,18 @@ export class GameEngine {
         }
       }
 
-      // Target zone check
+      // Checkpoint & target zone check
+      for (const t of targets) {
+        if (t.isCheckpoint && !t.reached) {
+          const cDist = Math.hypot(barge.x - t.x, barge.y - t.y);
+          if (cDist <= t.radius) {
+            t.reached = true;
+            this.score += 100;
+            this.setFeedback('Checkpoint Reached! +100', '#38f2d1');
+          }
+        }
+      }
+
       const target = targets.find((t) => t.bargeId === barge.id);
       if (target) {
         const dist = Math.hypot(barge.x - target.x, barge.y - target.y);

@@ -57,11 +57,13 @@ export class CoralObstacle {
 }
 
 export class TargetZone {
-  constructor({ x, y, radius = 34, bargeId = null, isDestination = false }) {
+  constructor({ x, y, radius = 34, bargeId = null, isDestination = false, isCheckpoint = false }) {
     this.x = x;
     this.y = y;
     this.radius = radius;
     this.bargeId = bargeId;
     this.isDestination = isDestination;
+    this.isCheckpoint = isCheckpoint;
+    this.reached = false;
   }
 }
