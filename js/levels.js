@@ -56,6 +56,12 @@ export const LEVELS = [
   {
     name: 'Coral Channel',
     parTime: 28,
+    current: { vx: -18, vy: 10 },
+    cyclePeriod: 8,
+    currentZones: [
+      { x: 40, y: 120, width: 340, height: 170, vx: -28, vy: 6, label: 'Westward Jet' },
+      { x: 420, y: 240, width: 340, height: 190, vx: 26, vy: -10, label: 'Eastward Eddy' },
+    ],
     dockBounds: { x: 20, y: 20, width: 760, height: 80 },
     playerStart: { x: 400, y: 58 },
     capstans: [

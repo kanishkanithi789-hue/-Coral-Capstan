@@ -151,6 +151,8 @@ export class GameEngine {
       name: level.name,
       parTime: level.parTime,
       current: level.current || { vx: 0, vy: 0 },
+      cyclePeriod: level.cyclePeriod || 0,
+      currentZones: level.currentZones || [],
       tutorialSteps: level.tutorialSteps || null,
       dockBounds: { ...level.dockBounds },
       player: new Player(level.playerStart.x, level.playerStart.y),
@@ -188,6 +190,23 @@ export class GameEngine {
       feedback: this.feedback,
     });
     this.rafId = requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  getCurrentAt(x, y) {
+    const base = this.state.current || { vx: 0, vy: 0 };
+    const cycle = this.state.cyclePeriod
+      ? Math.cos((this.elapsedTime / this.state.cyclePeriod) * Math.PI * 2)
+      : 1;
+    let vx = base.vx * cycle;
+    let vy = base.vy * cycle;
+
+    for (const z of this.state.currentZones) {
+      if (x >= z.x && x <= z.x + z.width && y >= z.y && y <= z.y + z.height) {
+        vx += z.vx * cycle;
+        vy += z.vy * cycle;
+      }
+    }
+    return { vx, vy, cycle };
   }
 
   update(dt) {
@@ -307,11 +326,11 @@ export class GameEngine {
     }
 
     // Barge physics & collisions
-    const current = this.state.current;
     for (const barge of barges) {
       if (!barge.docked) {
-        barge.vx += (current.vx / barge.mass) * dt * 2.2;
-        barge.vy += (current.vy / barge.mass) * dt * 2.2;
+        const cur = this.getCurrentAt(barge.x, barge.y);
+        barge.vx += (cur.vx / barge.mass) * dt * 2.2;
+        barge.vy += (cur.vy / barge.mass) * dt * 2.2;
       }
       const dragFactor = Math.pow(barge.drag || WATER_DRAG, dt * 60);
       barge.vx *= dragFactor;

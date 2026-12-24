@@ -40,6 +40,7 @@ export class Renderer {
 
     this.drawOceanBackground(ctx);
     this.drawLightRays(ctx);
+    this.drawCurrentZones(ctx, state);
     this.drawCurrentArrows(ctx, state.current);
     this.drawSeabedAndRocks(ctx);
     this.drawSeaPlants(ctx);
@@ -75,6 +76,38 @@ export class Renderer {
         else ctx.lineTo(x, y + offset);
       }
       ctx.stroke();
+    }
+  }
+
+  drawCurrentZones(ctx, state) {
+    if (!state.currentZones || state.currentZones.length === 0) return;
+    for (const z of state.currentZones) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 242, 209, 0.06)';
+      ctx.strokeStyle = 'rgba(56, 242, 209, 0.25)';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(z.x, z.y, z.width, z.height, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      if (z.label) {
+        ctx.fillStyle = 'rgba(147, 196, 207, 0.75)';
+        ctx.font = '600 10px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(z.label.toUpperCase(), z.x + 10, z.y + 16);
+      }
+      ctx.restore();
+    }
+
+    if (state.cyclePeriod > 0) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 209, 102, 0.85)';
+      ctx.font = '600 11px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`CURRENT CYCLE: ${state.cyclePeriod}s`, CANVAS_WIDTH - 24, 126);
+      ctx.restore();
     }
   }
 
