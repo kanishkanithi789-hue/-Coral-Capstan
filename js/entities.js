@@ -22,6 +22,7 @@ export class Capstan {
     this.maxChain = maxChain;
     this.angle = 0;
     this.isWinding = false;
+    this.connectedTargetIndex = null;
   }
 }
 

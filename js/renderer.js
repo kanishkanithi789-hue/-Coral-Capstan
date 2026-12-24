@@ -45,12 +45,13 @@ export class Renderer {
     this.drawBubblesAndMotes(ctx, dt);
     this.drawCoralPlatform(ctx, state.dockBounds);
     this.drawTargetZones(ctx, state.targets, uiState);
-    this.drawChains(ctx, state.capstans, state.barges);
+    this.drawChains(ctx, state.capstans, state.barges, state.targets, uiState);
     this.drawCoralObstacles(ctx, state.corals);
     this.drawBarges(ctx, state.barges);
     this.drawCapstans(ctx, state.capstans, uiState);
     this.drawPlayer(ctx, state.player);
     this.drawTutorialAndProgress(ctx, state);
+    this.drawFeedbackToast(ctx, uiState.feedback);
     this.drawControlHints(ctx, state.player);
   }
 
@@ -238,20 +239,89 @@ export class Renderer {
     });
   }
 
-  drawChains(ctx, capstans, barges) {
-    for (const capstan of capstans) {
-      const barge = barges.find((b) => b.id === capstan.bargeId);
-      if (!barge) continue;
+  drawChainLinks(ctx, x1, y1, x2, y2, color, isWinding) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 4) return;
+
+    const angle = Math.atan2(dy, dx);
+    const linkSpacing = 12;
+    const offset = isWinding ? (this.wavePhase * 22) % linkSpacing : 0;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    for (let d = offset; d < dist; d += linkSpacing) {
+      const lx = x1 + (dx / dist) * d;
+      const ly = y1 + (dy / dist) * d;
       ctx.save();
-      ctx.strokeStyle = capstan.isWinding ? COLORS.capstanActive : COLORS.chain;
-      ctx.lineWidth = capstan.isWinding ? 3.5 : 2.5;
-      ctx.setLineDash([7, 5]);
+      ctx.translate(lx, ly);
+      ctx.rotate(angle);
       ctx.beginPath();
-      ctx.moveTo(capstan.x, capstan.y);
-      ctx.lineTo(barge.x, barge.y);
+      ctx.ellipse(0, 0, 4.5, 2.5, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
+    ctx.restore();
+  }
+
+  drawChains(ctx, capstans, barges, targets = [], uiState = {}) {
+    // Preview line from selected capstan to mouse cursor
+    if (uiState.selectedCapstanId && uiState.mouse) {
+      const sel = capstans.find((c) => c.id === uiState.selectedCapstanId);
+      if (sel) {
+        const dist = Math.hypot(uiState.mouse.x - sel.x, uiState.mouse.y - sel.y);
+        ctx.save();
+        ctx.strokeStyle = dist > sel.maxChain ? 'rgba(255, 94, 126, 0.5)' : 'rgba(56, 242, 209, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(sel.x, sel.y);
+        ctx.lineTo(uiState.mouse.x, uiState.mouse.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    for (const capstan of capstans) {
+      const barge = barges.find((b) => b.id === capstan.bargeId);
+      if (barge) {
+        this.drawChainLinks(
+          ctx,
+          capstan.x,
+          capstan.y,
+          barge.x,
+          barge.y,
+          capstan.isWinding ? COLORS.capstanActive : COLORS.chain,
+          capstan.isWinding
+        );
+      }
+
+      if (capstan.connectedTargetIndex !== null && targets[capstan.connectedTargetIndex]) {
+        const target = targets[capstan.connectedTargetIndex];
+        this.drawChainLinks(ctx, capstan.x, capstan.y, target.x, target.y, '#ffd166', capstan.isWinding);
+      }
+    }
+  }
+
+  drawFeedbackToast(ctx, feedback) {
+    if (!feedback || feedback.timer <= 0 || !feedback.text) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, feedback.timer);
+    ctx.fillStyle = 'rgba(5, 20, 30, 0.85)';
+    ctx.strokeStyle = feedback.color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(CANVAS_WIDTH / 2 - 150, 112, 300, 28, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = feedback.color;
+    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(feedback.text, CANVAS_WIDTH / 2, 130);
+    ctx.restore();
   }
 
   drawCoralObstacles(ctx, corals) {

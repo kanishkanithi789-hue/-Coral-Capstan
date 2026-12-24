@@ -21,6 +21,7 @@ export class GameEngine {
     this.keys = new Set();
     this.mouse = { x: 0, y: 0, down: false, hoveredCapstanId: null, hoveredTargetIndex: -1 };
     this.selectedCapstanId = null;
+    this.feedback = { text: '', color: '#38f2d1', timer: 0 };
     this.levelIndex = 0;
     this.score = 0;
     this.elapsedTime = 0;
@@ -88,13 +89,50 @@ export class GameEngine {
         (c) => Math.hypot(pos.x - c.x, pos.y - c.y) <= c.radius + 12
       );
       if (clickedCapstan) {
-        this.selectedCapstanId = clickedCapstan.id;
+        if (this.selectedCapstanId === clickedCapstan.id && clickedCapstan.connectedTargetIndex !== null) {
+          clickedCapstan.connectedTargetIndex = null;
+          this.setFeedback('Chain Disconnected', '#ffd166');
+        } else {
+          this.selectedCapstanId = clickedCapstan.id;
+        }
+        return;
+      }
+
+      // Check if clicking an anchor point (target zone) to connect/disconnect
+      const clickedTargetIdx = this.state.targets.findIndex(
+        (t) => Math.hypot(pos.x - t.x, pos.y - t.y) <= t.radius
+      );
+      if (clickedTargetIdx !== -1) {
+        if (!this.selectedCapstanId) {
+          this.setFeedback('Select a Capstan node first!', '#ff5e7e');
+          return;
+        }
+        const capstan = this.state.capstans.find((c) => c.id === this.selectedCapstanId);
+        const target = this.state.targets[clickedTargetIdx];
+        if (capstan && target) {
+          if (capstan.connectedTargetIndex === clickedTargetIdx) {
+            capstan.connectedTargetIndex = null;
+            this.setFeedback('Chain Disconnected', '#ffd166');
+          } else {
+            const dist = Math.hypot(target.x - capstan.x, target.y - capstan.y);
+            if (dist > capstan.maxChain) {
+              this.setFeedback('Too Far! Max Chain Length Exceeded', '#ff5e7e');
+            } else {
+              capstan.connectedTargetIndex = clickedTargetIdx;
+              this.setFeedback(`Chain Connected (${Math.round(dist)}m)`, '#38f2d1');
+            }
+          }
+        }
       }
     });
 
     window.addEventListener('mouseup', () => {
       this.mouse.down = false;
     });
+  }
+
+  setFeedback(text, color = '#38f2d1') {
+    this.feedback = { text, color, timer: 2.2 };
   }
 
   loadLevel(index) {
@@ -139,12 +177,17 @@ export class GameEngine {
       hoveredTargetIndex: this.mouse.hoveredTargetIndex,
       selectedCapstanId: this.selectedCapstanId,
       nearbyCapstanId: this.state?.player?.activeCapstan || null,
+      mouse: this.mouse,
+      feedback: this.feedback,
     });
     this.rafId = requestAnimationFrame((ts) => this.loop(ts));
   }
 
   update(dt) {
     this.elapsedTime += dt;
+    if (this.feedback.timer > 0) {
+      this.feedback.timer = Math.max(0, this.feedback.timer - dt);
+    }
     const { player, dockBounds, capstans, barges, corals, targets } = this.state;
 
     // Smooth 2D player movement with acceleration & deceleration
