@@ -4,59 +4,232 @@ export class Renderer {
   constructor(ctx) {
     this.ctx = ctx;
     this.wavePhase = 0;
+
+    // Animated rising bubbles
+    this.bubbles = Array.from({ length: 28 }, (_, i) => ({
+      x: ((i * 73) % (CANVAS_WIDTH - 40)) + 20,
+      y: ((i * 47) % CANVAS_HEIGHT),
+      r: 1.5 + (i % 4) * 1.1,
+      speed: 18 + (i % 5) * 9,
+      wobble: i * 0.7,
+    }));
+
+    // Drifting bioluminescent plankton motes
+    this.motes = Array.from({ length: 22 }, (_, i) => ({
+      x: ((i * 97) % CANVAS_WIDTH),
+      y: ((i * 61) % (CANVAS_HEIGHT - 100)) + 90,
+      r: 1 + (i % 3) * 0.6,
+      phase: i * 1.3,
+    }));
+
+    // Decorative swaying sea plants along the seabed
+    this.seaPlants = [
+      { x: 48, h: 68, blades: 3 },
+      { x: 115, h: 52, blades: 2 },
+      { x: 210, h: 60, blades: 3 },
+      { x: 335, h: 48, blades: 2 },
+      { x: 470, h: 64, blades: 3 },
+      { x: 605, h: 54, blades: 2 },
+      { x: 725, h: 72, blades: 3 },
+    ];
   }
 
   render(state, dt) {
     this.wavePhase += dt * 1.8;
     const { ctx } = this;
 
-    // Water background
-    ctx.fillStyle = COLORS.waterDeep;
+    this.drawOceanBackground(ctx);
+    this.drawLightRays(ctx);
+    this.drawSeabedAndRocks(ctx);
+    this.drawSeaPlants(ctx);
+    this.drawBubblesAndMotes(ctx, dt);
+    this.drawCoralPlatform(ctx, state.dockBounds);
+    this.drawTargetZones(ctx, state.targets);
+    this.drawChains(ctx, state.capstans, state.barges);
+    this.drawCoralObstacles(ctx, state.corals);
+    this.drawBarges(ctx, state.barges);
+    this.drawCapstans(ctx, state.capstans);
+    this.drawPlayer(ctx, state.player);
+  }
+
+  drawOceanBackground(ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+    grad.addColorStop(0, COLORS.waterTop);
+    grad.addColorStop(0.45, COLORS.waterMid);
+    grad.addColorStop(1, COLORS.waterDeep);
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-    // Subtle water ripples
-    ctx.strokeStyle = 'rgba(130, 219, 232, 0.08)';
-    ctx.lineWidth = 2;
-    for (let y = 130; y < CANVAS_HEIGHT; y += 45) {
+    // Subtle caustic water lines
+    ctx.strokeStyle = 'rgba(100, 255, 218, 0.05)';
+    ctx.lineWidth = 1.5;
+    for (let y = 125; y < CANVAS_HEIGHT - 30; y += 52) {
       ctx.beginPath();
       for (let x = 0; x <= CANVAS_WIDTH; x += 24) {
-        const offset = Math.sin(x * 0.025 + this.wavePhase + y * 0.05) * 4;
+        const offset = Math.sin(x * 0.022 + this.wavePhase + y * 0.04) * 4;
         if (x === 0) ctx.moveTo(x, y + offset);
         else ctx.lineTo(x, y + offset);
       }
       ctx.stroke();
     }
+  }
 
-    // Harbor dock
-    const d = state.dockBounds;
-    ctx.fillStyle = COLORS.dockWood;
-    ctx.fillRect(d.x, d.y, d.width, d.height);
-    ctx.strokeStyle = COLORS.dockPlank;
-    ctx.lineWidth = 2;
-    for (let px = d.x + 28; px < d.x + d.width; px += 28) {
+  drawLightRays(ctx) {
+    ctx.save();
+    for (let i = 0; i < 4; i++) {
+      const baseX = 110 + i * 195 + Math.sin(this.wavePhase * 0.4 + i) * 18;
+      const grad = ctx.createLinearGradient(baseX, 0, baseX + 60, CANVAS_HEIGHT);
+      grad.addColorStop(0, COLORS.lightRay);
+      grad.addColorStop(1, 'rgba(86, 227, 235, 0)');
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(px, d.y);
-      ctx.lineTo(px, d.y + d.height);
+      ctx.moveTo(baseX - 25, 0);
+      ctx.lineTo(baseX + 35, 0);
+      ctx.lineTo(baseX + 130, CANVAS_HEIGHT);
+      ctx.lineTo(baseX - 10, CANVAS_HEIGHT);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawSeabedAndRocks(ctx) {
+    ctx.save();
+    ctx.fillStyle = COLORS.rockDark;
+    ctx.beginPath();
+    ctx.moveTo(0, CANVAS_HEIGHT);
+    ctx.lineTo(0, CANVAS_HEIGHT - 26);
+    ctx.quadraticCurveTo(160, CANVAS_HEIGHT - 42, 320, CANVAS_HEIGHT - 24);
+    ctx.quadraticCurveTo(520, CANVAS_HEIGHT - 8, 680, CANVAS_HEIGHT - 32);
+    ctx.lineTo(CANVAS_WIDTH, CANVAS_HEIGHT - 22);
+    ctx.lineTo(CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.closePath();
+    ctx.fill();
+
+    // Foreground underwater rocks
+    const rocks = [
+      { x: 65, y: CANVAS_HEIGHT - 14, rx: 38, ry: 18 },
+      { x: 255, y: CANVAS_HEIGHT - 10, rx: 30, ry: 14 },
+      { x: 540, y: CANVAS_HEIGHT - 12, rx: 44, ry: 19 },
+      { x: 745, y: CANVAS_HEIGHT - 14, rx: 36, ry: 16 },
+    ];
+    ctx.fillStyle = COLORS.rockLight;
+    for (const r of rocks) {
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y, r.rx, r.ry, 0, Math.PI, 0);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawSeaPlants(ctx) {
+    ctx.save();
+    for (const plant of this.seaPlants) {
+      for (let b = 0; b < plant.blades; b++) {
+        const bx = plant.x + (b - 1) * 9;
+        const sway = Math.sin(this.wavePhase * 1.1 + bx * 0.05 + b) * 10;
+        const topY = CANVAS_HEIGHT - 18 - plant.h + b * 8;
+
+        ctx.strokeStyle = COLORS.seaPlant;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, CANVAS_HEIGHT - 14);
+        ctx.quadraticCurveTo(bx + sway * 0.5, CANVAS_HEIGHT - 14 - plant.h * 0.5, bx + sway, topY);
+        ctx.stroke();
+
+        // Bioluminescent tip
+        ctx.fillStyle = COLORS.seaPlantTip;
+        ctx.beginPath();
+        ctx.arc(bx + sway, topY, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  drawBubblesAndMotes(ctx, dt) {
+    ctx.save();
+    for (const b of this.bubbles) {
+      b.y -= b.speed * dt;
+      if (b.y < -10) {
+        b.y = CANVAS_HEIGHT + 10;
+      }
+      const bx = b.x + Math.sin(this.wavePhase + b.wobble) * 5;
+      ctx.strokeStyle = 'rgba(173, 245, 255, 0.35)';
+      ctx.fillStyle = 'rgba(173, 245, 255, 0.1)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(bx, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
     }
 
-    // Target zones
-    for (const target of state.targets) {
+    for (const m of this.motes) {
+      const pulse = 0.35 + 0.45 * Math.sin(this.wavePhase * 1.5 + m.phase);
+      ctx.fillStyle = `rgba(100, 255, 218, ${pulse.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(m.x + Math.cos(this.wavePhase * 0.5 + m.phase) * 6, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawCoralPlatform(ctx, d) {
+    ctx.save();
+    ctx.shadowColor = COLORS.dockGlow;
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = COLORS.dockWood;
+    ctx.beginPath();
+    ctx.roundRect(d.x, d.y, d.width, d.height, 10);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = COLORS.dockPlank;
+    ctx.lineWidth = 2;
+    for (let px = d.x + 32; px < d.x + d.width; px += 32) {
+      ctx.beginPath();
+      ctx.moveTo(px, d.y + 4);
+      ctx.lineTo(px, d.y + d.height - 4);
+      ctx.stroke();
+    }
+
+    // Glowing reef trim along platform edge
+    ctx.strokeStyle = COLORS.coralAlt;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(d.x, d.y, d.width, d.height, 10);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawTargetZones(ctx, targets) {
+    for (const target of targets) {
+      const pulse = 1 + Math.sin(this.wavePhase * 2) * 0.06;
       ctx.save();
+      ctx.shadowColor = COLORS.coralAltGlow;
+      ctx.shadowBlur = 14;
       ctx.fillStyle = COLORS.targetZone;
       ctx.strokeStyle = COLORS.targetBorder;
       ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
+      ctx.setLineDash([7, 5]);
       ctx.beginPath();
-      ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
+      ctx.arc(target.x, target.y, target.radius * pulse, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+
+      // Anchor point center ring
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, 5, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
+  }
 
-    // Chains connecting capstans to barges
-    for (const capstan of state.capstans) {
-      const barge = state.barges.find((b) => b.id === capstan.bargeId);
+  drawChains(ctx, capstans, barges) {
+    for (const capstan of capstans) {
+      const barge = barges.find((b) => b.id === capstan.bargeId);
       if (!barge) continue;
       ctx.save();
       ctx.strokeStyle = capstan.isWinding ? COLORS.capstanActive : COLORS.chain;
@@ -68,47 +241,72 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     }
+  }
 
-    // Coral obstacles
-    for (const coral of state.corals) {
+  drawCoralObstacles(ctx, corals) {
+    for (const coral of corals) {
       ctx.save();
+      ctx.shadowColor = COLORS.coralGlow;
+      ctx.shadowBlur = 18;
       ctx.fillStyle = COLORS.coralDark;
       ctx.beginPath();
       ctx.arc(coral.x, coral.y, coral.radius, 0, Math.PI * 2);
       ctx.fill();
 
+      ctx.shadowBlur = 8;
       ctx.fillStyle = COLORS.coral;
       ctx.beginPath();
       ctx.arc(coral.x - 3, coral.y - 3, coral.radius * 0.72, 0, Math.PI * 2);
       ctx.fill();
+
+      // Bioluminescent polyps
+      ctx.fillStyle = '#ffd1dc';
+      ctx.beginPath();
+      ctx.arc(coral.x - coral.radius * 0.25, coral.y - coral.radius * 0.25, 3, 0, Math.PI * 2);
+      ctx.arc(coral.x + coral.radius * 0.2, coral.y + coral.radius * 0.15, 2.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
+  }
 
-    // Barges
-    for (const barge of state.barges) {
+  drawBarges(ctx, barges) {
+    for (const barge of barges) {
       ctx.save();
       ctx.translate(barge.x, barge.y);
-      ctx.fillStyle = barge.damaged ? '#ff6f59' : barge.docked ? '#2ec4b6' : COLORS.barge;
+      ctx.shadowColor = barge.docked ? COLORS.coralAltGlow : 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 12;
+
+      ctx.fillStyle = barge.damaged ? '#ff5e7e' : barge.docked ? '#38f2d1' : COLORS.barge;
       ctx.strokeStyle = COLORS.bargeTrim;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.roundRect(-barge.width / 2, -barge.height / 2, barge.width, barge.height, 8);
       ctx.fill();
       ctx.stroke();
+
+      // Heavy cargo deck detail
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = COLORS.bargeTrim;
+      ctx.fillRect(-barge.width * 0.28, -barge.height * 0.25, barge.width * 0.56, barge.height * 0.5);
       ctx.restore();
     }
+  }
 
-    // Capstans
-    for (const capstan of state.capstans) {
+  drawCapstans(ctx, capstans) {
+    for (const capstan of capstans) {
       ctx.save();
       ctx.translate(capstan.x, capstan.y);
       ctx.rotate(capstan.angle);
+      ctx.shadowColor = capstan.isWinding ? COLORS.coralAltGlow : 'rgba(255, 209, 102, 0.35)';
+      ctx.shadowBlur = capstan.isWinding ? 16 : 8;
+
       ctx.fillStyle = capstan.isWinding ? COLORS.capstanActive : COLORS.capstan;
       ctx.beginPath();
       ctx.arc(0, 0, capstan.radius, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = '#1b263b';
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#0b1d2b';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(-capstan.radius - 4, 0);
@@ -118,12 +316,14 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     }
+  }
 
-    // Player
-    const p = state.player;
+  drawPlayer(ctx, p) {
     ctx.save();
+    ctx.shadowColor = 'rgba(255, 209, 102, 0.45)';
+    ctx.shadowBlur = 10;
     ctx.fillStyle = COLORS.player;
-    ctx.strokeStyle = '#1b263b';
+    ctx.strokeStyle = '#0b1d2b';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
