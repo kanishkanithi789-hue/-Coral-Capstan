@@ -4,7 +4,7 @@ export const GAME_TITLE = 'Coral Capstan';
 export const CANVAS_WIDTH = 800;
 export const CANVAS_HEIGHT = 500;
 
-export const PLAYER_SPEED = 210;
+export const PLAYER_SPEED = 265;
 export const PLAYER_RADIUS = 13;
 
 export const CAPSTAN_INTERACT_RADIUS = 44;

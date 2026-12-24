@@ -267,6 +267,19 @@ export class GameEngine {
       }
     }
 
+    // Handle player falling animation & respawn
+    if (player.isFalling) {
+      player.fallTimer -= dt;
+      if (player.fallTimer <= 0) {
+        player.isFalling = false;
+        player.x = player.respawnX;
+        player.y = player.respawnY;
+        player.vx = 0;
+        player.vy = 0;
+      }
+      return;
+    }
+
     // Smooth 2D player movement with acceleration & deceleration
     let dx = 0;
     let dy = 0;
@@ -315,9 +328,22 @@ export class GameEngine {
     if (player.y < minY) { player.y = minY; player.vy = 0; }
     if (player.y > maxY) { player.y = maxY; player.vy = 0; }
 
-    // Prevent player from walking across collapsed tile gaps
+    // Prevent player from walking across collapsed tile gaps & detect falling
+    let onCollapsedTile = false;
     for (const tile of unstableTiles) {
       if (tile.state === 'collapsed') {
+        const insideCenter =
+          player.x >= tile.x &&
+          player.x <= tile.x + tile.width &&
+          player.y >= tile.y &&
+          player.y <= tile.y + tile.height;
+        if (insideCenter) {
+          onCollapsedTile = true;
+          player.isFalling = true;
+          player.fallTimer = 0.75;
+          this.setFeedback('Fell in Reef Gap! Respawning...', '#ff5e7e');
+          break;
+        }
         const cx = Math.max(tile.x, Math.min(player.x, tile.x + tile.width));
         const cy = Math.max(tile.y, Math.min(player.y, tile.y + tile.height));
         const dxGap = player.x - cx;
@@ -332,6 +358,15 @@ export class GameEngine {
           player.vx = 0;
         }
       }
+    }
+
+    // Safe platform detection: update respawn point when on intact platform
+    const onUnstable = unstableTiles.some(
+      (t) => player.x >= t.x && player.x <= t.x + t.width && player.y >= t.y && player.y <= t.y + t.height
+    );
+    if (!onCollapsedTile && !onUnstable) {
+      player.respawnX = player.x;
+      player.respawnY = player.y;
     }
 
     // Capstan ratchet rotation (CW: Space/E/Left-Click, CCW: Q/Right-Click)

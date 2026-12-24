@@ -609,6 +609,11 @@ export class Renderer {
 
     ctx.save();
     ctx.translate(p.x, p.y + bob);
+    if (p.isFalling) {
+      const scale = Math.max(0.15, p.fallTimer / 0.75);
+      ctx.scale(scale, scale);
+      ctx.rotate((1 - scale) * 8);
+    }
 
     // Walking / idle feet
     ctx.fillStyle = '#e09f3e';

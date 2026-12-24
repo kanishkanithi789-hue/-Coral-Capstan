@@ -9,6 +9,10 @@ export class Player {
     this.animTime = 0;
     this.isMoving = false;
     this.activeCapstan = null;
+    this.respawnX = x;
+    this.respawnY = y;
+    this.isFalling = false;
+    this.fallTimer = 0;
   }
 }
 
