@@ -21,6 +21,9 @@
         <div class="stat"><span class="label">Chain</span><span id="hud-chain">Idle</span></div>
       </div>
       <div class="hud-actions">
+        <button id="btn-pause" type="button" title="Pause (P / Esc)">Pause</button>
+        <button id="btn-levels" type="button" title="Level Select">Levels</button>
+        <button id="btn-settings" type="button" title="Settings">Settings</button>
         <button id="btn-reset" type="button" title="Reset Level (R)">Reset</button>
       </div>
     </header>
@@ -40,8 +43,10 @@
             <div><kbd>Space</kbd> / <kbd>E</kbd> Wind / Release Capstan</div>
             <div><kbd>R</kbd> Reset Level</div>
           </div>
+          <div id="overlay-extra" class="overlay-extra"></div>
           <div class="overlay-buttons">
             <button id="btn-primary" type="button" class="primary">Start Harbor Shift</button>
+            <button id="btn-secondary" type="button" class="hidden">Level Select</button>
           </div>
         </div>
       </div>

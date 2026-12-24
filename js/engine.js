@@ -55,6 +55,9 @@ export class GameEngine {
       if (key === 'r' && this.status === 'playing') {
         this.loadLevel(this.levelIndex);
       }
+      if ((key === 'p' || key === 'escape') && (this.status === 'playing' || this.status === 'paused')) {
+        this.togglePause();
+      }
     });
 
     window.addEventListener('keyup', (e) => {
@@ -183,9 +186,20 @@ export class GameEngine {
 
   start() {
     this.status = 'playing';
+    this.sfx.startAmbientMusic();
     this.lastTimestamp = performance.now();
     if (!this.rafId) {
       this.rafId = requestAnimationFrame((ts) => this.loop(ts));
+    }
+  }
+
+  togglePause() {
+    if (this.status === 'playing') {
+      this.status = 'paused';
+      if (this.hud.onPause) this.hud.onPause(true);
+    } else if (this.status === 'paused') {
+      this.status = 'playing';
+      if (this.hud.onPause) this.hud.onPause(false);
     }
   }
 
