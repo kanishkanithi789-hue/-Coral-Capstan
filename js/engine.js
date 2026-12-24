@@ -281,8 +281,9 @@ export class GameEngine {
             const toCapY = capstan.y - barge.y;
             const chainLen = Math.hypot(toCapX, toCapY);
             if (chainLen > MIN_CHAIN_LENGTH) {
-              barge.vx += (toCapX / chainLen) * WIND_SPEED * dt * 3.2;
-              barge.vy += (toCapY / chainLen) * WIND_SPEED * dt * 3.2;
+              const pullForce = (WIND_SPEED * 4.5) / barge.mass;
+              barge.vx += (toCapX / chainLen) * pullForce * dt;
+              barge.vy += (toCapY / chainLen) * pullForce * dt;
             }
           }
         } else {
@@ -309,11 +310,12 @@ export class GameEngine {
     const current = this.state.current;
     for (const barge of barges) {
       if (!barge.docked) {
-        barge.vx += current.vx * dt;
-        barge.vy += current.vy * dt;
+        barge.vx += (current.vx / barge.mass) * dt * 2.2;
+        barge.vy += (current.vy / barge.mass) * dt * 2.2;
       }
-      barge.vx *= WATER_DRAG;
-      barge.vy *= WATER_DRAG;
+      const dragFactor = Math.pow(barge.drag || WATER_DRAG, dt * 60);
+      barge.vx *= dragFactor;
+      barge.vy *= dragFactor;
       barge.x += barge.vx * dt;
       barge.y += barge.vy * dt;
 

@@ -40,6 +40,7 @@ export class Renderer {
 
     this.drawOceanBackground(ctx);
     this.drawLightRays(ctx);
+    this.drawCurrentArrows(ctx, state.current);
     this.drawSeabedAndRocks(ctx);
     this.drawSeaPlants(ctx);
     this.drawBubblesAndMotes(ctx, dt);
@@ -75,6 +76,37 @@ export class Renderer {
       }
       ctx.stroke();
     }
+  }
+
+  drawCurrentArrows(ctx, current) {
+    if (!current || (current.vx === 0 && current.vy === 0)) return;
+    const speed = Math.hypot(current.vx, current.vy);
+    const angle = Math.atan2(current.vy, current.vx);
+    const shift = (this.wavePhase * (18 + speed * 0.6)) % 120;
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(100, 255, 218, ${Math.min(0.45, 0.15 + speed * 0.008).toFixed(2)})`;
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+
+    for (let y = 155; y < CANVAS_HEIGHT - 60; y += 90) {
+      for (let x = 90; x < CANVAS_WIDTH - 60; x += 150) {
+        const ax = x + Math.cos(angle) * shift;
+        const ay = y + Math.sin(angle) * shift;
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(-12, 0);
+        ctx.lineTo(12, 0);
+        ctx.lineTo(5, -5);
+        ctx.moveTo(12, 0);
+        ctx.lineTo(5, 5);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
   }
 
   drawLightRays(ctx) {

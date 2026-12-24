@@ -33,12 +33,14 @@ export class Capstan {
 }
 
 export class Barge {
-  constructor({ id, x, y, width = 54, height = 32 }) {
+  constructor({ id, x, y, width = 54, height = 32, mass = 1.8, drag = 0.93 }) {
     this.id = id;
     this.x = x;
     this.y = y;
     this.width = width;
     this.height = height;
+    this.mass = mass;
+    this.drag = drag;
     this.vx = 0;
     this.vy = 0;
     this.docked = false;
