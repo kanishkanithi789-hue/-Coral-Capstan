@@ -85,6 +85,10 @@ export const LEVELS = [
   {
     name: 'Cross-Current',
     parTime: 32,
+    hasCalcifyingBarriers: true,
+    barriers: [
+      { x: 350, y: 245, width: 110, height: 22, period: 9, activeDuration: 3.5, phase: 0 },
+    ],
     dockBounds: { x: 20, y: 20, width: 760, height: 80 },
     playerStart: { x: 400, y: 58 },
     capstans: [

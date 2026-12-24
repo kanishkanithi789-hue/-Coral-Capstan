@@ -68,3 +68,17 @@ export class TargetZone {
     this.reached = false;
   }
 }
+
+export class CalcifyingBarrier {
+  constructor({ x, y, width = 90, height = 22, period = 10, activeDuration = 4, phase = 0 }) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+    this.period = period;
+    this.activeDuration = activeDuration;
+    this.phase = phase;
+    this.state = 'inactive'; // 'inactive' | 'warning' | 'active'
+    this.growth = 0;
+  }
+}

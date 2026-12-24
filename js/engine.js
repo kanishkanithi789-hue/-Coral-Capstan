@@ -7,7 +7,7 @@ import {
   WATER_DRAG,
   MIN_CHAIN_LENGTH,
 } from './constants.js';
-import { Player, Capstan, Barge, CoralObstacle, TargetZone } from './entities.js';
+import { Player, Capstan, Barge, CoralObstacle, TargetZone, CalcifyingBarrier } from './entities.js';
 import { LEVELS } from './levels.js';
 import { Renderer } from './renderer.js';
 
@@ -170,6 +170,7 @@ export class GameEngine {
       barges: level.barges.map((b) => new Barge(b)),
       targets: level.targets.map((t) => new TargetZone(t)),
       corals: level.corals.map((o) => new CoralObstacle(o)),
+      barriers: (level.barriers || []).map((b) => new CalcifyingBarrier(b)),
     };
 
     this.syncHud('Idle');
@@ -224,7 +225,24 @@ export class GameEngine {
     if (this.feedback.timer > 0) {
       this.feedback.timer = Math.max(0, this.feedback.timer - dt);
     }
-    const { player, dockBounds, capstans, barges, corals, targets } = this.state;
+    const { player, dockBounds, capstans, barges, corals, targets, barriers } = this.state;
+
+    // Update calcifying tide barriers
+    for (const barrier of barriers) {
+      const t = (this.elapsedTime + barrier.phase) % barrier.period;
+      const warnStart = barrier.period - barrier.activeDuration - 1.5;
+      const activeStart = barrier.period - barrier.activeDuration;
+      if (t >= activeStart) {
+        barrier.state = 'active';
+        barrier.growth = Math.min(1, barrier.growth + dt * 3.5);
+      } else if (t >= warnStart) {
+        barrier.state = 'warning';
+        barrier.growth = Math.max(0, barrier.growth - dt * 2.5);
+      } else {
+        barrier.state = 'inactive';
+        barrier.growth = Math.max(0, barrier.growth - dt * 2.5);
+      }
+    }
 
     // Smooth 2D player movement with acceleration & deceleration
     let dx = 0;
@@ -370,6 +388,20 @@ export class GameEngine {
           this.status = 'game_over';
           this.hud.onGameOver('Reef Collision!', 'A barge struck the coral reef. Reset and chart a cleaner line.');
           return;
+        }
+      }
+
+      // Active calcifying barrier collision
+      for (const barrier of barriers) {
+        if (barrier.state === 'active' && barrier.growth > 0.35) {
+          const hitX = Math.abs(barge.x - (barrier.x + barrier.width / 2)) < (barge.width + barrier.width) / 2;
+          const hitY = Math.abs(barge.y - (barrier.y + barrier.height / 2)) < (barge.height + barrier.height) / 2;
+          if (hitX && hitY) {
+            barge.damaged = true;
+            this.status = 'game_over';
+            this.hud.onGameOver('Barrier Collision!', 'A barge struck a calcifying tide barrier.');
+            return;
+          }
         }
       }
 

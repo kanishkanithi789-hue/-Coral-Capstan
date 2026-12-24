@@ -49,6 +49,7 @@ export class Renderer {
     this.drawTargetZones(ctx, state.targets, uiState);
     this.drawChains(ctx, state.capstans, state.barges, state.targets, uiState);
     this.drawCoralObstacles(ctx, state.corals);
+    this.drawCalcifyingBarriers(ctx, state.barriers);
     this.drawBarges(ctx, state.barges);
     this.drawCapstans(ctx, state.capstans, uiState);
     this.drawPlayer(ctx, state.player);
@@ -387,6 +388,36 @@ export class Renderer {
     ctx.textAlign = 'center';
     ctx.fillText(feedback.text, CANVAS_WIDTH / 2, 130);
     ctx.restore();
+  }
+
+  drawCalcifyingBarriers(ctx, barriers = []) {
+    for (const b of barriers) {
+      ctx.save();
+      if (b.state === 'warning') {
+        const pulse = 0.4 + 0.4 * Math.sin(this.wavePhase * 6);
+        ctx.strokeStyle = `rgba(255, 209, 102, ${pulse.toFixed(2)})`;
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x, b.y, b.width, b.height);
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '700 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('TIDE BARRIER FORMING', b.x + b.width / 2, b.y - 6);
+      } else if (b.growth > 0.02) {
+        const h = b.height * b.growth;
+        const y = b.y + (b.height - h) / 2;
+        ctx.shadowColor = 'rgba(255, 94, 126, 0.5)';
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#ff5e7e';
+        ctx.strokeStyle = '#ffd1dc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(b.x, y, b.width, h, 6);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   drawCoralObstacles(ctx, corals) {
